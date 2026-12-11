@@ -149,6 +149,10 @@
   .info b { color: var(--ink); font-weight: 700; }
 
   /* ── gear + settings ── */
+  #zoomToast { position: fixed; left: 50%; bottom: 28px; z-index: 35; transform: translateX(-50%);
+    background: var(--ink); color: var(--cream); font-weight: 700; font-size: 16px; padding: 10px 20px;
+    border-radius: 999px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #zoomToast.show { opacity: .92; }
   #gear {
     position: fixed; top: 14px; right: 14px; z-index: 30; width: 44px; height: 44px; border-radius: 50%;
     border: 1.5px solid var(--line); background: rgba(251,249,244,.85); font-size: 19px; cursor: pointer;
@@ -237,6 +241,7 @@
   </div>
 </div>
 
+<div id="zoomToast" aria-live="polite"></div>
 <button id="gear" title="설정">⚙️</button>
 <div id="settings">
   <div class="panel">
@@ -288,7 +293,7 @@
       <b>설정 순서</b> — ① 구글폼 응답을 시트에 연결하고 <b>공유 → 링크가 있는 모든 사용자(뷰어)</b> ②
       Google Sheets API 키 발급 ③ <b>열 불러오기 → 질문 열 / 받는 사람 열 선택 → 저장</b>.<br />
       <b>조작</b> — <b>다음 질문</b>(→, Space)을 누르면 지금 질문이 ‘답변 완료’가 되고 아직 답하지 않은 가장 오래된 질문으로 넘어갑니다.
-      ← 는 이전 질문. 화면 더블클릭은 테스트 질문.
+      ← 는 이전 질문. <b>T</b> 키는 테스트 질문.<br /><b>화면 확대</b> — Ctrl+휠 또는 Ctrl +/− (트랙패드 핀치도 가능), Ctrl 0 또는 빈 곳 더블클릭은 원래 맞춤.
     </div>
   </div>
 </div>
@@ -317,10 +322,36 @@
   function num(c, k) { var v = c && c[k]; return (v === undefined || v === null || v === "") ? DEFAULTS[k] : v; }
 
   // ── fit the 1600×900 board to the window ─────────────────────────────
+  // fit × the presenter's own zoom (Ctrl+wheel, Ctrl +/−, Ctrl 0 / double-click to reset).
+  // Browser zoom alone can't work here: it shrinks the viewport, and fit() would undo it.
+  var LS_ZOOM = "bowntou_feed_zoom_v1", ZMIN = 0.5, ZMAX = 2.5;
+  var zoom = parseFloat(localStorage.getItem(LS_ZOOM)) || 1, toastT = null;
   function fit() {
     var s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
-    byId("board").style.transform = "scale(" + s + ")";
+    byId("board").style.transform = "scale(" + (s * zoom) + ")";
   }
+  function setZoom(z, quiet) {
+    zoom = Math.min(ZMAX, Math.max(ZMIN, Math.round(z * 100) / 100));
+    if (Math.abs(zoom - 1) < 0.03) zoom = 1;
+    try { localStorage.setItem(LS_ZOOM, zoom); } catch (e) {}
+    fit();
+    if (quiet) return;
+    var t = byId("zoomToast");
+    t.textContent = zoom === 1 ? "화면 맞춤 (100%)" : "확대 " + Math.round(zoom * 100) + "%";
+    t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("show"); }, 1200);
+  }
+  window.addEventListener("wheel", function (e) {
+    if (!e.ctrlKey && !e.metaKey) return;          // also catches trackpad pinch
+    e.preventDefault();
+    setZoom(zoom * Math.exp(-e.deltaY * 0.0025));
+  }, { passive: false });
+  window.addEventListener("keydown", function (e) {
+    if (!e.ctrlKey && !e.metaKey) return;
+    if (e.key === "+" || e.key === "=" ) { e.preventDefault(); setZoom(zoom * 1.1); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); setZoom(zoom / 1.1); }
+    else if (e.key === "0") { e.preventDefault(); setZoom(1); }
+  });
   window.addEventListener("resize", fit); fit();
 
   // ── Google Sheets ────────────────────────────────────────────────────
@@ -639,7 +670,12 @@
   ];
   var tn = 0;
   byId("board").addEventListener("dblclick", function (e) {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button, .msg")) return;
+    setZoom(1);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.code !== "KeyT" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (byId("settings").classList.contains("open")) return;
     var s = SAMPLES[tn % SAMPLES.length];
     var it = { key: "test#" + (++tn), to: s.to, text: s.text, ts: Date.now() };
     tests.push(it); ensureSpot(); render();
