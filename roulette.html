@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>본투워십 · 돌림판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --cream: #F2EEE5; --paper: #FBF9F4; --ink: #54453A; --ink-soft: #8C7E70; --ink-faint: #B3A797;
+    --line: #E4DCCD; --swirl: #E7E0D2; --lime: #D3DC4E; --lime-soft: #E6EC9A;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { background: var(--cream); color: var(--ink); overflow: hidden;
+    font-family: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  #decor { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #decor path { fill: none; stroke: var(--swirl); stroke-linecap: round; }
+
+  .wrap { position: relative; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 32px; padding: 28px 40px 28px 48px; }
+  .left { display: flex; flex-direction: column; min-height: 0; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .logo { font-family: "Luckiest Guy", sans-serif; font-size: 44px; line-height: .92; transform: rotate(-2deg);
+    text-shadow: 0 4px 0 #fff, 0 -4px 0 #fff, 4px 0 0 #fff, -4px 0 0 #fff, 3px 3px 0 #fff, -3px 3px 0 #fff,
+      3px -3px 0 #fff, -3px -3px 0 #fff, 0 8px 12px rgba(84,69,58,.2); }
+  .left-count { font-size: 20px; color: var(--ink-soft); }
+  .left-count b { font-family: Montserrat, sans-serif; font-weight: 900; font-size: 26px; color: var(--ink);
+    background: linear-gradient(transparent 58%, var(--lime-soft) 58%); padding: 0 4px; }
+
+  .stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+  .wheel { position: relative; height: min(100%, calc(100vw - 500px)); aspect-ratio: 1; max-height: 100%; }
+  .wheel canvas { width: 100%; height: 100%; display: block; border-radius: 50%;
+    box-shadow: 0 0 0 10px #fff, 0 0 0 14px var(--ink), 0 24px 50px rgba(84,69,58,.25); }
+  .pointer { position: absolute; left: 50%; top: -26px; transform: translateX(-50%); width: 54px; height: 64px;
+    filter: drop-shadow(0 4px 4px rgba(84,69,58,.35)); z-index: 2; }
+  .hub { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%);
+    border-radius: 50%; border: none; background: var(--ink); color: var(--cream); cursor: pointer;
+    box-shadow: 0 0 0 8px #fff, 0 8px 20px rgba(84,69,58,.35);
+    font: 900 clamp(16px, 2.2vw, 30px) "Noto Sans KR", sans-serif; transition: transform .12s; }
+  .hub:hover { transform: translate(-50%, -50%) scale(1.04); }
+  .hub:disabled { cursor: default; transform: translate(-50%, -50%); opacity: .92; }
+  .hub small { display: block; font-size: .45em; font-weight: 700; color: var(--lime); margin-top: 2px; }
+
+  /* result card over the wheel */
+  #result { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 5;
+    background: rgba(242,238,229,.55); backdrop-filter: blur(2px); }
+  #result.show { display: flex; }
+  .card { background: #fff; border: 3px solid var(--ink); border-radius: 36px 36px 36px 10px; padding: 34px 44px;
+    text-align: center; box-shadow: 0 0 0 8px var(--lime-soft), 0 24px 50px rgba(84,69,58,.25);
+    animation: pop .5s cubic-bezier(.2,1.4,.4,1) both; max-width: 90%; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .card .k { font-size: 20px; color: var(--ink-soft); font-weight: 700; }
+  .card .name { font-size: clamp(44px, 6vw, 92px); font-weight: 900; line-height: 1.2; margin: 6px 0 22px; word-break: keep-all; }
+  .card .name span { background: linear-gradient(transparent 62%, var(--lime-soft) 62%); padding: 0 6px; }
+  .card .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { height: 64px; padding: 0 28px; border-radius: 22px; border: none; cursor: pointer;
+    font: 900 21px "Noto Sans KR", sans-serif; transition: transform .12s, filter .2s; }
+  .btn:active { transform: scale(.97); }
+  .btn.lime { background: var(--lime); color: var(--ink); box-shadow: 0 5px 0 #B5BE36; }
+  .btn.soft { background: #E8E1D3; color: var(--ink); }
+  .btn.dark { background: var(--ink); color: var(--cream); }
+
+  #toast { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); z-index: 30; background: var(--ink);
+    color: var(--cream); font-weight: 700; font-size: 20px; padding: 12px 26px; border-radius: 999px;
+    opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #toast.show { opacity: .95; }
+
+  /* side panel */
+  aside { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .box { background: var(--paper); border: 2px solid var(--line); border-radius: 26px; padding: 18px 20px; }
+  .box h3 { font-size: 15px; color: var(--ink-soft); font-weight: 700; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: baseline; }
+  .box h3 a, .box h3 button { font-size: 13px; color: var(--ink); background: none; border: none; cursor: pointer;
+    font-family: inherit; font-weight: 700; text-decoration: underline; }
+  textarea { width: 100%; height: 190px; resize: vertical; border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 12px; font: 15px/1.5 "Noto Sans KR", sans-serif; color: var(--ink); background: #fff; }
+  textarea:focus, select:focus, input:focus { outline: 2px solid var(--lime); }
+  .apply { display: flex; gap: 8px; margin-top: 10px; }
+  .apply .btn { height: 46px; font-size: 15px; padding: 0 16px; border-radius: 14px; flex: 1; }
+  .note { font-size: 12.5px; color: var(--ink-faint); margin-top: 8px; line-height: 1.5; }
+  .field { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; font-weight: 700; }
+  .field:first-of-type { margin-top: 0; }
+  .field label { flex: none; width: 88px; }
+  .field input[type=range] { flex: 1; accent-color: var(--ink); }
+  .field output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+  .field select { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink); font: 14px "Noto Sans KR", sans-serif; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin-top: 10px; color: var(--ink-soft); }
+  .check input { accent-color: var(--ink); width: 17px; height: 17px; }
+  .hist { flex: 1; min-height: 80px; overflow: auto; }
+  .hist ol { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .hist li { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+  .hist li i { font-style: normal; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 13px; width: 26px; height: 26px;
+    border-radius: 50%; background: #ECE5D8; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .hist li:last-child i { background: var(--lime); }
+  .hist .empty { color: var(--ink-faint); font-size: 14px; }
+  .back { font-size: 13px; color: var(--ink-soft); text-align: right; }
+  .back a { color: var(--ink); font-weight: 700; }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .wrap { grid-template-columns: 1fr; height: auto; padding: 20px; }
+    .wheel { height: auto; width: min(92vw, 560px); }
+    .stage { padding: 30px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+</style>
+</head>
+<body>
+<svg id="decor" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+  <path stroke-width="34" d="M1230 -40 C1120 40 1200 120 1330 110 C1470 100 1520 190 1420 250 C1320 310 1360 400 1500 390 C1580 384 1640 350 1680 300" />
+  <path stroke-width="30" d="M-60 640 C80 580 230 640 210 760 C195 850 300 900 420 880" />
+</svg>
+
+<div class="wrap">
+  <div class="left">
+    <header>
+      <div class="logo">BOWNTOU<br />WORSHIP</div>
+      <div class="left-count">남은 이름 <b id="leftN">0</b>명</div>
+    </header>
+    <div class="stage">
+      <div class="wheel" id="wheel">
+        <svg class="pointer" viewBox="0 0 54 64" aria-hidden="true">
+          <path d="M27 62 L4 14 A25 25 0 1 1 50 14 Z" fill="#54453A" stroke="#fff" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="27" cy="24" r="8" fill="#D3DC4E" />
+        </svg>
+        <canvas id="cv" aria-label="이름 돌림판"></canvas>
+        <button class="hub" id="spin">돌리기<small>Space</small></button>
+        <div id="result" role="dialog" aria-live="assertive">
+          <div class="card">
+            <div class="k" id="resK">당첨!</div>
+            <div class="name"><span id="resName"></span></div>
+            <div class="row">
+              <button class="btn lime" id="btnDone">다음 턴 (명단에서 빼기)</button>
+              <button class="btn soft" id="btnAgain">다시 돌리기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="box">
+      <h3>이름 명단 <span id="allN"></span></h3>
+      <textarea id="names" placeholder="한 줄에 한 명씩 (쉼표로 구분해도 돼요)"></textarea>
+      <div class="apply">
+        <button class="btn dark" id="btnApply">명단 적용</button>
+        <button class="btn soft" id="btnShuffle" title="돌림판 칸 순서 섞기">칸 섞기</button>
+      </div>
+      <p class="note">‘명단 적용’을 누르면 모든 이름이 돌림판에 다시 올라가요.</p>
+    </div>
+
+    <div class="box">
+      <div class="field">
+        <label for="dur">돌아가는 시간</label>
+        <input id="dur" type="range" min="2" max="20" step="0.5" value="7" />
+        <output id="durO">7초</output>
+      </div>
+      <div class="field">
+        <label for="me">돌리는 사람</label>
+        <select id="me"><option value="">선택 안 함</option></select>
+      </div>
+      <label class="check"><input type="checkbox" id="auto" checked /> 돌리는 사람 본인이 걸리면 자동으로 다시 돌리기</label>
+      <label class="check"><input type="checkbox" id="chain" /> 당첨된 사람이 다음 차례에 돌리기</label>
+    </div>
+
+    <div class="box hist">
+      <h3>당첨 순서 <button id="btnUndo" title="마지막으로 뺀 이름을 다시 돌림판에 넣어요">되돌리기</button></h3>
+      <ol id="hist"></ol>
+    </div>
+    <div class="back"><a href="index.html">← 질문 피드로</a></div>
+  </aside>
+</div>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var LS = "bowntou_roulette_v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $("cv"), ctx = cv.getContext("2d");
+  var COLORS = ["#54453A", "#D3DC4E", "#FBF9F4", "#8C7E70", "#E6EC9A", "#E4DCCD"];
+  var INK = { "#54453A": "#F2EEE5", "#8C7E70": "#FBF9F4" };
+
+  var st = load() || { all: [], left: [], hist: [], dur: 7, me: "", auto: true, chain: false };
+  var angle = 0, spinning = false, winner = null, toastT = null;
+
+  function load() { try { return JSON.parse(localStorage.getItem(LS)); } catch (e) { return null; } }
+  function save() { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} }
+  function parse(txt) {
+    var seen = {}, out = [];
+    txt.split(/[\n,]+/).forEach(function (s) {
+      var n = s.trim(); if (!n) return;
+      var k = n, i = 2; while (seen[k]) k = n + " (" + (i++) + ")";  // same name twice stays two slots
+      seen[k] = true; out.push(k);
+    });
+    return out;
+  }
+  function rnd() { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
+
+  // ── drawing ──────────────────────────────────────────────────────────
+  function size() {
+    var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+    draw();
+  }
+  function draw() {
+    var W = cv.width, R = W / 2, n = st.left.length;
+    ctx.clearRect(0, 0, W, W);
+    ctx.save(); ctx.translate(R, R);
+    if (!n) {
+      ctx.fillStyle = "#FBF9F4"; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+      ctx.restore(); return;
+    }
+    var seg = Math.PI * 2 / n;
+    var fs = Math.max(R * 0.05, Math.min(R * 0.11, R * 1.9 / Math.max(n, 6) * 0.55));
+    for (var i = 0; i < n; i++) {
+      // with one name left, avoid two neighbours sharing a colour on the wrap-around
+      var col = COLORS[(n % COLORS.length === 1 && i === n - 1) ? 1 : i % COLORS.length];
+      var a0 = angle + i * seg - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + seg); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill();
+      if (n > 1) { ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = R * 0.008; ctx.stroke(); }
+      ctx.save(); ctx.rotate(a0 + seg / 2);
+      ctx.fillStyle = INK[col] || "#54453A";
+      ctx.font = "900 " + fs + "px 'Noto Sans KR', sans-serif";
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      var name = st.left[i], maxW = R * 0.66;
+      while (ctx.measureText(name).width > maxW && name.length > 1) name = name.slice(0, -1);
+      if (name !== st.left[i]) name += "…";
+      ctx.fillText(name, R * 0.9, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ── spinning ─────────────────────────────────────────────────────────
+  function indexAtPointer() {
+    var n = st.left.length, seg = Math.PI * 2 / n;
+    // pointer is at the top; a segment i spans angle + i*seg … +seg measured from the top
+    var a = ((-angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    return Math.floor(a / seg) % n;
+  }
+  function spin() {
+    if (spinning) return;
+    var n = st.left.length;
+    if (!n) { toast("명단에 이름을 먼저 넣어 주세요"); return; }
+    hideResult();
+    spinning = true; $("spin").disabled = true;
+    var seg = Math.PI * 2 / n, pick = Math.floor(rnd() * n);
+    var inside = (0.12 + rnd() * 0.76) * seg;                // land somewhere inside the slot, not on a line
+    var target = -(pick * seg + inside);                     // angle that puts that spot under the pointer
+    var turns = Math.max(4, Math.round(st.dur * 1.3));
+    var from = angle, cur = ((from % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    var to = from - cur + target - turns * Math.PI * 2;      // always spin the same way, several full turns
+    while (to > from - turns * Math.PI * 2) to -= Math.PI * 2;
+    var dur = st.dur * 1000, t0 = performance.now();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) dur = 600;
+    function ease(t) { return 1 - Math.pow(1 - t, 4); }
+    (function frame(now) {
+      var t = Math.min(1, (now - t0) / dur);
+      angle = from + (to - from) * ease(t);
+      draw();
+      if (t < 1) requestAnimationFrame(frame);
+      else { spinning = false; $("spin").disabled = false; land(st.left[indexAtPointer()]); }
+    })(t0);
+  }
+  function land(name) {
+    winner = name;
+    if (st.me && name === st.me && st.auto && st.left.length > 1) {
+      toast("돌리는 사람 본인(" + name + ")이 걸렸어요! 다시 돌려요");
+      setTimeout(spin, 1300);
+      return;
+    }
+    $("resK").textContent = name === st.me ? "본인이 걸렸어요" : "당첨!";
+    $("resName").textContent = name;
+    $("btnDone").textContent = st.left.length > 1 ? "다음 턴 (명단에서 빼기)" : "마지막 사람 확정";
+    $("result").classList.add("show");
+    $("btnDone").focus();
+  }
+  function hideResult() { $("result").classList.remove("show"); }
+
+  function confirmWinner() {
+    if (winner === null) return;
+    var i = st.left.indexOf(winner);
+    if (i > -1) st.left.splice(i, 1);
+    st.hist.push(winner);
+    if (st.chain) st.me = winner;
+    else if (st.me === winner) st.me = "";
+    winner = null; hideResult(); save(); refresh();
+    if (!st.left.length) toast("모든 이름이 끝났어요 🎉");
+  }
+  function undo() {
+    if (spinning || !st.hist.length) return;
+    var name = st.hist.pop();
+    // put it back where it sat in the original list so the wheel looks the same
+    var order = st.all, at = 0;
+    for (var i = 0; i < st.left.length; i++) if (order.indexOf(st.left[i]) < order.indexOf(name)) at = i + 1;
+    st.left.splice(at, 0, name);
+    winner = null; hideResult(); save(); refresh();
+    toast(name + " 을(를) 다시 넣었어요");
+  }
+
+  // ── panel ────────────────────────────────────────────────────────────
+  function refresh() {
+    $("leftN").textContent = st.left.length;
+    $("allN").textContent = st.all.length ? st.all.length + "명" : "";
+    var sel = $("me"), keep = st.me;
+    sel.innerHTML = '<option value="">선택 안 함</option>';
+    var pool = st.all.slice();
+    pool.forEach(function (n) {
+      var o = document.createElement("option"); o.value = n;
+      o.textContent = n + (st.left.indexOf(n) === -1 ? " (빠짐)" : "");
+      if (n === keep) o.selected = true;
+      sel.appendChild(o);
+    });
+    var h = $("hist"); h.innerHTML = "";
+    if (!st.hist.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = "아직 없어요"; h.appendChild(e); }
+    st.hist.forEach(function (n, i) {
+      var li = document.createElement("li"), b = document.createElement("i");
+      b.textContent = i + 1; li.appendChild(b); li.appendChild(document.createTextNode(n)); h.appendChild(li);
+    });
+    h.parentNode.scrollTop = h.parentNode.scrollHeight;
+    draw();
+  }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  $("names").value = st.all.join("\n");
+  $("dur").value = st.dur; $("durO").textContent = st.dur + "초";
+  $("auto").checked = st.auto; $("chain").checked = st.chain;
+
+  $("btnApply").addEventListener("click", function () {
+    if (spinning) return;
+    var list = parse($("names").value);
+    if (!list.length) { toast("이름을 한 줄에 한 명씩 적어 주세요"); return; }
+    st.all = list; st.left = list.slice(); st.hist = [];
+    if (st.me && list.indexOf(st.me) === -1) st.me = "";
+    $("names").value = list.join("\n");
+    winner = null; hideResult(); save(); refresh();
+    toast(list.length + "명을 돌림판에 올렸어요");
+  });
+  $("btnShuffle").addEventListener("click", function () {
+    if (spinning) return;
+    for (var i = st.left.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = st.left[i]; st.left[i] = st.left[j]; st.left[j] = t; }
+    save(); draw();
+  });
+  $("dur").addEventListener("input", function () {
+    st.dur = parseFloat(this.value); $("durO").textContent = st.dur + "초"; save();
+  });
+  $("me").addEventListener("change", function () { st.me = this.value; save(); });
+  $("auto").addEventListener("change", function () { st.auto = this.checked; save(); });
+  $("chain").addEventListener("change", function () { st.chain = this.checked; save(); });
+  $("spin").addEventListener("click", spin);
+  $("btnAgain").addEventListener("click", function () { winner = null; spin(); });
+  $("btnDone").addEventListener("click", confirmWinner);
+  $("btnUndo").addEventListener("click", undo);
+  document.addEventListener("keydown", function (e) {
+    if (/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)) return;
+    if (e.code === "Space" || e.key === "Enter") {
+      e.preventDefault();
+      // with a result up: Enter ends the turn, Space ends it and spins for the next one
+      if ($("result").classList.contains("show")) { confirmWinner(); if (e.code === "Space" && st.left.length) spin(); }
+      else spin();
+    }
+  });
+
+  window.addEventListener("resize", size);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  size(); refresh();
+})();
+</script>
+</body>
+</html>

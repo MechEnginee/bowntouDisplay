@@ -167,6 +167,11 @@
   .panel h2 { font-size: 21px; margin-bottom: 4px; }
   .panel .sub { color: var(--ink-soft); font-size: 13.5px; margin-bottom: 18px; }
   .panel .sub a { color: var(--ink); }
+  .panel .roulette { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px;
+    padding: 12px 16px; border-radius: 12px; background: var(--lime); color: var(--ink); font-weight: 800; font-size: 15px;
+    text-decoration: none; }
+  .panel .roulette span { font-weight: 500; font-size: 12.5px; }
+  .panel .roulette:hover { filter: brightness(1.04); }
   #status { display: flex; align-items: center; font-size: 12.5px; color: var(--ink-soft); background: var(--cream);
     padding: 8px 12px; margin-bottom: 18px; border-radius: 10px; border: 1px solid var(--line); }
   #status .d { width: 8px; height: 8px; border-radius: 50%; background: #b9ad9c; margin-right: 6px; }
@@ -247,6 +252,7 @@
   <div class="panel">
     <h2>연결 설정</h2>
     <p class="sub">구글폼 응답 시트를 읽어 질문을 피드로 띄웁니다. · <a href="armor.html">이전 화면(빛의 갑옷) 열기</a></p>
+    <a class="roulette" href="roulette.html">🎡 돌림판 열기 <span>이름을 적고 한 명씩 뽑아요</span></a>
     <div id="status"><span class="d"></span><span id="statusText">설정이 필요합니다</span></div>
     <div class="field">
       <label>Google API 키 <span class="hint">(Sheets API 키)</span></label>
