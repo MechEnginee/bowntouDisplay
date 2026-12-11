@@ -214,7 +214,7 @@
       <div id="feed" aria-live="polite"><div id="stream"></div></div>
       <aside>
         <div class="qrcard">
-          <img src="qr.png" alt="질문 보내기 QR 코드" />
+          <img src="qr-feed.png" alt="질문 보내기 QR 코드" />
           <p>QR 찍고<br /><em>질문 보내기</em></p>
         </div>
         <div class="now">
@@ -296,9 +296,9 @@
 <script>
 (function () {
   "use strict";
-  var LS = "bowntou_feed_cfg_v1", LS_DONE = "bowntou_feed_done_v1";
+  var LS = "bowntou_feed_cfg_v2", LS_DONE = "bowntou_feed_done_v1";
   var DEFAULT_API_KEY = "AIzaSyCYpttBX3Sjf1M7QFfTzW8yJyxye5peY-0";
-  var DEFAULT_SHEET_ID = "1QuvkzfVpptkOKPVvnRak5ihPG1eIZxxapXc9-NWMXl8";
+  var DEFAULT_SHEET_ID = "1i4dAQKxCOYLW3h77JLZvwpx7XUfMDNHJSriJTacw9U0";
   var DEFAULTS = { maxCards: 12, textScale: 1, qrScale: 1 };
   var NONE = "__none__";
   var byId = function (id) { return document.getElementById(id); };
@@ -337,17 +337,9 @@
     });
   }
   function tsIndex(h) { for (var i = 0; i < h.length; i++) if (/timestamp|타임스탬프/i.test(h[i] || "")) return i; return -1; }
-  var TO_RE = /누구|받는|대상|to\b|에게|받을/i;
-  function autoTo(h) {
-    for (var i = 0; i < h.length; i++) if (i !== tsIndex(h) && TO_RE.test(h[i] || "")) return i;
-    return -1;
-  }
-  function autoCol(h, toIdx) {
-    var ts = tsIndex(h);
-    for (var i = 0; i < h.length; i++) if (/질문/.test(h[i] || "") && i !== toIdx && i !== ts) return i;
-    for (var j = ts + 1; j < h.length; j++) if (j !== toIdx && j !== ts) return j;
-    return h.length > 1 ? 1 : 0;
-  }
+  // this form: B = 이름(받는 사람), C = 질문
+  function autoTo(h) { return h.length > 2 ? 1 : -1; }
+  function autoCol(h, toIdx) { return h.length > 2 ? 2 : (h.length > 1 ? 1 : 0); }
   function colIdx(h, name, fallback) {
     if (name === NONE) return -1;
     if (name) return h.indexOf(name);
